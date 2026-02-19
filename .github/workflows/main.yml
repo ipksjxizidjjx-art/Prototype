@@ -1,0 +1,25 @@
+name: Free Windows RDP
+
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+    - name: Download & Install stuff
+      run: |
+        # Install chocolatey dulu
+        Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))
+        
+        # Install ngrok, RDP enable, etc
+        choco install ngrok -y
+        net user administrator ThePasswordLu /add
+        net localgroup administrators administrator /add
+        # Enable RDP
+        reg add "HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f
+        netsh advfirewall firewall set rule group="remote desktop" new enable=yes
+
+    - name: Start Ngrok & RDP
+      run: |
+        ngrok authtoken ${{ secrets.NGROK_TOKEN }}   # lu isi secret dulu
+        ngrok tcp 3389 --log=stdout
